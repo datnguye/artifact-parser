@@ -11,7 +11,7 @@ def get_dbt_schema_version(artifact: dict) -> str:
     Raises:
         UnknownArtifactError: if the metadata block or the version is missing.
     """
-    metadata = artifact.get("metadata")
+    metadata = artifact.get("metadata") if isinstance(artifact, dict) else None
     if not isinstance(metadata, dict):
         raise UnknownArtifactError("'metadata' is missing from the artifact.")
     if not metadata.get("dbt_schema_version"):
