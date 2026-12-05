@@ -1,5 +1,6 @@
 """Shared fixtures for the test suite (DRY — no per-test artifact literals)."""
 
+import lzma
 from pathlib import Path
 
 import pytest
@@ -57,6 +58,17 @@ def run_results_v6() -> dict:
 
 
 DATA_DIR = Path(__file__).parent / "data"
+
+
+@pytest.fixture(scope="session")
+def tuva_manifest(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A large open-source project's manifest, written by dbt 2.0."""
+    path = tmp_path_factory.mktemp("tuva") / "manifest.json"
+    packed = DATA_DIR / "tuva_dbt_2_0" / "manifest.json.xz"
+    path.write_bytes(lzma.decompress(packed.read_bytes()))
+    return path
+
+
 INFO_SCHEMA_DATA = DATA_DIR
 INFO_SCHEMA_SAMPLES = ("info_schema_v1_fusion", "info_schema_v1_oss")
 

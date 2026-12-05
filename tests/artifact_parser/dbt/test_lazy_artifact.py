@@ -16,9 +16,11 @@ from tests.conftest import CATALOG_V1_URL
 from tests.conftest import DATA_DIR
 
 
-@pytest.fixture(params=["catalog_v1", "manifest_v12", "run-results_v6"])
+@pytest.fixture(params=["catalog_v1", "manifest_v12", "run-results_v6", "tuva"])
 def artifact_path(request: pytest.FixtureRequest) -> Path:
     """Each real dbt artifact sample."""
+    if request.param == "tuva":
+        return request.getfixturevalue("tuva_manifest")
     return DATA_DIR / f"{request.param}.json"
 
 
