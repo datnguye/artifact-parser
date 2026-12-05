@@ -72,11 +72,11 @@ The framework is built for this. Mirror the dbt plugin:
 
 ## Workflow
 
-1. Read the relevant files under `src/`.
-2. Make the change (template/spec for generated code; the file itself otherwise).
-3. `uv run ruff format . && uv run ruff check .`.
-4. `task test` (pytest at 100% coverage).
-5. Add tests before reporting done.
+1. Read the accepted proposal, or the part of `docs/agentic/spec.md` that covers the fix.
+   If there is neither, stop and say so.
+2. Write the tests first and watch them fail.
+3. Make the change (template/spec for generated code; the file itself otherwise).
+4. `task verify`.
 
 ## Conventions
 

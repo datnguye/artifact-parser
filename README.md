@@ -185,6 +185,132 @@ GitHub Actions back the same gates:
 
 Action versions and Python deps are kept current by Dependabot.
 
+## Agentic SDLC
+
+This repo is built spec first and test first with [Claude Code](https://claude.com/claude-code):
+`/spec` writes a proposal, a human says yes, `/build` writes failing tests and then the
+code. The contract lives in [`docs/agentic/`](docs/agentic/spec.md), and guards stop code
+from sneaking past it. See `CONTRIBUTING.md` for the loop.
+
+## Supported dbt artifacts
+
+| Artifact      | Versions | Generic parser        | Version-pinned parsers                |
+|---------------|----------|-----------------------|---------------------------------------|
+| `catalog`     | v1       | `parse_catalog`       | `parse_catalog_v1`                    |
+| `manifest`    | v1–v12   | `parse_manifest`      | `parse_manifest_v1` … `_v12`          |
+| `run-results` | v1–v6    | `parse_run_results`   | `parse_run_results_v1` … `_v6`        |
+| `sources`     | v1–v3    | `parse_sources`       | `parse_sources_v1` … `_v3`            |
+
+## dbt 2.0 parquet info schema
+
+dbt 2.0 can write a queryable "information schema" (`dbt ... --generate-info-schema`)
+to `target/info_schema/v1/<schema>.<table>.parquet`. It is its own plugin family,
+`artifact_parser.dbt_info_schema`, and the loader needs the optional `pyarrow`
+extra (everything else works without it):
+
+```bash
+pip install "artifact-parser[info-schema]"
+```
+
+```python
+from artifact_parser.dbt_info_schema import load_info_schema, parse_info_schema
+
+tables = load_info_schema("target/info_schema/v1")  # {"dbt.models": [row, ...], ...}
+info = parse_info_schema("target/info_schema/v1")  # InfoSchemaV1
+
+for model in info.dbt_models:
+    print(model.unique_id, model.config)  # JSON columns arrive as dicts/lists
+```
+
+Only the public `dbt.*` and `dbt_rt.*` tables are read; `dbt_internal.*` is
+skipped because dbt says it is not part of the contract. `InfoSchemaV1` has one
+list field per table, named after it with the dot as an underscore
+(`dbt.models` -> `dbt_models`, `dbt_rt.run_results` -> `dbt_rt_run_results`); an
+absent table is an empty list. Unknown columns are ignored and missing ones are
+`None`, so a newer dbt does not break you. The registry dispatches on a
+`dbt.project` table whose `schema_version` is known, so `parse(tables)` works too.
+Unknown versions raise `UnknownArtifactError`.
+
+There is no JSON Schema upstream, so the models are generated from a committed
+snapshot of the parquet columns: `codegen dbt-info-schema` regenerates them, and
+`--snapshot-from <info_schema/v1 dir>` re-derives the snapshot from a real run.
+
+## Architecture
+
+```
+src/artifact_parser/
+├── core/                 # the framework — no knowledge of any specific tool
+│   ├── base.py           #   BaseArtifactModel (shared pydantic root)
+│   ├── parser.py         #   ArtifactParser (the plugin contract)
+│   ├── registry.py       #   ParserRegistry + the shared `registry` instance
+│   └── exceptions.py     #   ArtifactParserError + friends
+└── dbt/                  # the first plugin: dbt-core artifacts
+    ├── plugin.py         #   DbtArtifactParser (implements ArtifactParser)
+    ├── utils.py          #   schema-version sniffing
+    ├── resources/        #   committed dbt-core JSON schemas (codegen input)
+    └── generated/        #   droppable, rebuilt by `codegen dbt`
+        ├── parser.py     #     parse_<artifact>[_vN] public API
+        ├── version_map.py#     schema-version URL -> model class
+        └── models/       #     typed pydantic models, one module per version
+```
+
+The generated code is walled off in `generated/`. You can `rm -rf` that whole
+directory and rebuild it with `codegen dbt` (the package still imports while it's
+gone — the dbt plugin just sits out until you regenerate).
+
+The flow: a plugin answers *"is this mine?"* (`can_parse`) and *"make it typed"*
+(`parse`). The registry tries plugins in registration order and returns the first
+match. dbt registers itself on import, so `parse(...)` works out of the box.
+
+## Adding a new parser
+
+The whole point of the `core/` framework is that the second parser is cheap.
+By hand:
+
+1. Create `src/artifact_parser/<tool>/`.
+2. Define your models on `BaseArtifactModel`.
+3. Implement `ArtifactParser` (`name`, `can_parse`, `parse`) in `plugin.py`.
+4. Register it in the package `__init__.py`: `registry.register(MyParser())`.
+5. Import your plugin from the top-level `artifact_parser/__init__.py`.
+
+That's it — `parse()` now routes matching artifacts to your plugin.
+
+## Development
+
+This project uses [uv](https://docs.astral.sh/uv/) and
+[Task](https://taskfile.dev/). Common targets:
+
+| Goal                            | Task           |
+|---------------------------------|----------------|
+| Sync the environment            | `task install` |
+| Format + autofix                | `task format`  |
+| Lint (format-check + ruff)      | `task lint`    |
+| Run tests at 100% coverage      | `task test`    |
+
+`task --list` shows everything. The test suite enforces **100% coverage** of the
+framework and dbt dispatch code (the generated dbt models are excluded — they're
+schema, not logic). Beyond the synthetic fixtures, real artifacts from a live dbt
+build live in `tests/data/` and round-trip through the public `parse()` in
+`tests/artifact_parser/dbt/test_roundtrip.py` — the only tests that exercise
+populated nodes end to end.
+
+One non-obvious rule the generator enforces: the generated models are relaxed to
+pydantic `extra="ignore"` (not the `extra="forbid"` dbt's schemas imply), because
+real artifacts carry fields the published schema omits. A strict model would
+reject a perfectly good `manifest.json`. See `CLAUDE.md` for the why.
+
+### CI
+
+GitHub Actions back the same gates:
+
+| Workflow            | What it does                                                                 |
+|---------------------|-----------------------------------------------------------------------------|
+| `ci.yml`            | Lint + 100%-coverage tests on Python 3.10–3.13, plus a **codegen-in-sync** job that fails if the committed `generated/` drifts from a fresh regen. |
+| `schema-watch.yml`  | Weekly (and on demand): probes dbt's published schemas, regenerates, and opens a PR if a new version appeared. |
+| `release.yml`       | Build + coverage gate, then PyPI Trusted Publishing on a published Release (or TestPyPI via manual dispatch). |
+
+Action versions and Python deps are kept current by Dependabot.
+
 ## Agentic setup
 
 This repo is wired for [Claude Code](https://claude.com/claude-code): a project

@@ -11,3 +11,10 @@ repos:
       - id: ruff
         args: [--fix]
       - id: ruff-format
+  - repo: local
+    hooks:
+      - id: commit-guard
+        name: conventional commit
+        entry: python3 .claude/hooks/commit_guard.py
+        language: system
+        stages: [commit-msg]
