@@ -13,6 +13,7 @@ version is a regen, not a rewrite.
 - [Contributing to artifact-parser](#contributing-to-artifact-parser)
   - [Table of contents](#table-of-contents)
   - [TL;DR](#tldr)
+  - [Spec first, test first](#spec-first-test-first)
   - [Prerequisites](#prerequisites)
   - [Environment setup](#environment-setup)
   - [The mental model: generated vs hand-written](#the-mental-model-generated-vs-hand-written)
@@ -40,6 +41,20 @@ task test                          # pytest at 100% coverage
 
 If `git diff` shows nothing under `src/artifact_parser/dbt/generated/` after a
 clean regen and the tests pass, you're in sync with what CI expects.
+
+## Spec first, test first
+
+A behaviour change starts as a proposal, not a pull request full of surprises:
+
+1. **Propose.** Copy `docs/agentic/proposals/0000-template.md`, with measured facts, a
+   mockup and the exact spec wording. In Claude Code: `/spec <change>`.
+2. **Get a yes** from a maintainer. No code before that.
+3. **Write the tests** and watch them fail. Then write the code (`/build <proposal>`).
+4. **Run `task verify`** and open the pull request.
+
+`task spec-guard` and CI fail when `src/` changes without its contract and tests.
+Regenerated files are exempt. For a fix the spec already describes, label the pull
+request `no-spec-change` and say why.
 
 ## Prerequisites
 

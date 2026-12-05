@@ -216,3 +216,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 .task/checksum/codegen-check
+
+# Review ledgers
+/temp/

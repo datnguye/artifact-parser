@@ -88,6 +88,7 @@ known-first-party = ["artifact_parser", "codegen"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = [".claude/hooks"]
 addopts = "-ra --strict-markers --strict-config"
 
 [tool.coverage.run]

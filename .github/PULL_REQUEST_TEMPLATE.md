@@ -16,6 +16,12 @@ Closes #
 - [ ] Codegen / template change (regenerates files under `generated/`)
 - [ ] Docs / CI / tooling only
 
+## Contract
+
+- [ ] Accepted proposal: `docs/agentic/proposals/…` (or label `no-spec-change` and say why)
+- [ ] `docs/agentic/spec.md` describes the new behaviour
+- [ ] Tests were written first and fail without this change
+
 ## Checklist
 
 - [ ] `task lint` passes (`ruff format` + `ruff check`)

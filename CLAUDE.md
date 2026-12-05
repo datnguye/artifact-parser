@@ -10,6 +10,11 @@ and `dbt_info_schema` parses dbt 2.0's parquet **information schema**
 dbt models from dbt-core's published JSON schemas and the info-schema models from
 a committed column snapshot.
 
+**Spec first, test first.** The contract lives in `docs/agentic/`: `spec.md` (what the
+package does), `ontology.md` (its words), `decisions/` (why), `practices/` (what reviews
+check) and `proposals/` (changes on the way in). **Never start code for a behaviour
+change before the user accepts its proposal.**
+
 ## Table of contents
 
 - [artifact-parser](#artifact-parser)
@@ -19,7 +24,7 @@ a committed column snapshot.
   - [Workflows](#workflows)
   - [Packaging extras](#packaging-extras)
   - [Conventions](#conventions)
-  - [Agentic setup](#agentic-setup)
+  - [Agentic SDLC](#agentic-sdlc)
   - [External docs via context7 MCP](#external-docs-via-context7-mcp)
 
 ## Repo layout
@@ -59,7 +64,8 @@ artifact-parser/
 ├── tests/                        # pytest, mirrors src/ directory-for-directory
 ├── pyproject.toml                # uv + hatchling, ruff, 100% coverage gate
 ├── Taskfile.yml                  # task runner
-└── .claude/                      # agent, commands, hooks
+├── docs/agentic/                 # the contract: spec, ontology, decisions, proposals
+└── .claude/                      # agents, commands, skills, hooks
 ```
 
 `tests/` mirrors `src/` exactly: `tests/artifact_parser/core/`,
@@ -124,6 +130,7 @@ Day-to-day work is driven by `task` (root `Taskfile.yml`).
 | Format + autofix                              | `task format`         | —             |
 | Lint (format-check + ruff)                    | `task lint`           | —             |
 | Run tests at 100% coverage                    | `task test`           | `/test`       |
+| Every check (lint, layering, tests, spec)     | `task verify`         | `/verify`     |
 | Regenerate all models from committed inputs   | `task codegen:regen`  | `/codegen`    |
 | Regenerate + pull fresh dbt-core schemas      | `task codegen:fresh`  | —             |
 | Regenerate only if a schema changed (gated)   | `task codegen:check`  | —             |
@@ -159,12 +166,24 @@ The base install ships only `core`. Pick plugins via extras:
 - No backward-compat shims unless explicitly asked.
 - DRY in tests — share fixtures via `tests/conftest.py`.
 
-## Agentic setup
+## Agentic SDLC
 
-- `parser-author` agent (`memory: project`) — owns `src/` and `tests/`.
-- Slash commands: `/test`, `/codegen`.
-- Hooks: `block-secrets.sh` (PreToolUse, denies secret-file access),
-  `post-edit-check.sh` (PostToolUse, ruff-checks edited `.py` files).
+1. `/spec <change>`: a proposal with measured facts, a mockup, the spec delta and the
+   tests. Docs only. Stop and ask the user to accept it.
+2. `/breakdown <proposal>` (optional): slices for parallel work.
+3. `/build <proposal>`: failing tests, then code, `task verify`, reviews, commit.
+   `/drive <proposal>` loops it.
+4. `/review`, then `/ship`. Push only on a yes. `/release` prepares a release.
+
+A fix the spec already describes starts at step 3.
+
+- Subagents: `spec-reviewer`, `code-reviewer` and `data-prober` only report;
+  `parser-author` (`memory: project`) writes in `src/` and `tests/`.
+- Other commands: `/test`, `/codegen`.
+- Hooks (`.claude/hooks/`): `block-secrets.sh` and `commit_guard.py` (PreToolUse),
+  `post-edit-check.sh` (PostToolUse), `spec_guard.py` (Stop: code moves with its
+  contract and tests). The Python guards also run from `task` and CI, and are tested
+  in `tests/harness/`.
 - CI (`.github/workflows/`): `ci.yml` (lint + 100%-coverage tests on Python
   3.10–3.13 on Linux, plus a codegen-in-sync gate that fails if the committed
   `generated/` drifts from a fresh regen); `release.yml` (build + 100%-coverage

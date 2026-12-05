@@ -63,3 +63,19 @@ jobs:
 
       - name: Fail if the generated code drifted from the committed output
         run: git diff --exit-code -- src/artifact_parser/dbt/generated src/artifact_parser/dbt_info_schema/generated
+
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Layering, retired terms and proposal names
+        run: python3 .claude/hooks/check.py
+
+      - name: Code moves with its contract and tests
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'no-spec-change')
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: python3 .claude/hooks/spec_guard.py --base "$BASE"

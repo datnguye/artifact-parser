@@ -30,6 +30,29 @@ tasks:
     cmds:
       - uv run pytest --cov=artifact_parser --cov=codegen --cov-report=term-missing --cov-fail-under=100
 
+  check:
+    desc: Layering, retired terms and proposal names.
+    cmds:
+      - uv run python .claude/hooks/check.py
+
+  spec-guard:
+    desc: 'Code must change with its contract and tests. `-- --base main` checks a branch.'
+    cmds:
+      - uv run python .claude/hooks/spec_guard.py {{.CLI_ARGS}}
+
+  slice-guard:
+    desc: 'Check the work breakdown of a proposal (`-- <proposal> [--slice <name> --base main]`).'
+    cmds:
+      - uv run python .claude/hooks/slice_guard.py {{.CLI_ARGS}}
+
+  verify:
+    desc: Every check, in order.
+    cmds:
+      - task: lint
+      - task: check
+      - task: test
+      - task: spec-guard
+
   codegen:
     desc: 'Regenerate dbt models from dbt-core schemas. Args: [type] [versions...] (e.g. `task codegen -- manifest v12`).'
     cmds:

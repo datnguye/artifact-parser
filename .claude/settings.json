@@ -18,6 +18,9 @@
       "Bash(twine upload:*)",
       "Bash(git push --force:*)",
       "Bash(rm -rf:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)"
     ]
   },
   "enableAllProjectMcpServers": true,
@@ -34,6 +37,15 @@
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/block-secrets.sh"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/commit_guard.py\" --hook"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -46,6 +58,16 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/spec_guard.py\" --hook"
+          }
+        ]
+      }
     ]
   },
   "statusLine": {
@@ -53,6 +75,18 @@
     "command": "\"$HOME/.claude/plugins/marketplaces/infinitelambda/scripts/claude_cost.sh\""
   },
   "enabledPlugins": {
-    "oh-my-statusline@infinitelambda": true
+    "oh-my-statusline@infinitelambda": true,
+    "lazy@datnguye": true
+  },
+  "extraKnownMarketplaces": {
+    "datnguye": {
+      "source": {
+        "source": "github",
+        "repo": "datnguye/lazy"
+      }
+    }
+  },
+  "skillOverrides": {
+    "ship-local": "off"
   }
 }
