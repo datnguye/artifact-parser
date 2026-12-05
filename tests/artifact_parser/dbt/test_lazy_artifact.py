@@ -14,11 +14,18 @@ from artifact_parser.dbt import parse_file
 from artifact_parser.dbt.lazy_section import LazySection
 from tests.conftest import CATALOG_V1_URL
 from tests.conftest import DATA_DIR
+from tests.conftest import TUVA_ENGINES
+from tests.conftest import TUVA_FILES
+
+TUVA = [f"tuva/{engine}/{name}" for engine in TUVA_ENGINES for name in TUVA_FILES]
 
 
-@pytest.fixture(params=["catalog_v1", "manifest_v12", "run-results_v6"])
+@pytest.fixture(params=["catalog_v1", "manifest_v12", "run-results_v6", *TUVA])
 def artifact_path(request: pytest.FixtureRequest) -> Path:
     """Each real dbt artifact sample."""
+    if request.param.startswith("tuva/"):
+        tuva_dir = request.getfixturevalue("tuva_dir")
+        return tuva_dir / f"{request.param.removeprefix('tuva/')}.json"
     return DATA_DIR / f"{request.param}.json"
 
 
