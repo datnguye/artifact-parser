@@ -15,3 +15,11 @@ updates:
       interval: weekly
     commit-message:
       prefix: "deps"
+
+  # Track the Rust crates behind the native module.
+  - package-ecosystem: cargo
+    directory: /rust
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "deps"

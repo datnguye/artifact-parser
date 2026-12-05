@@ -8,6 +8,7 @@ from pathlib import Path
 from changed_files import ROOT
 
 PACKAGE = "artifact_parser"
+NATIVE_USER = "dbt"
 PROPOSAL_NAME = re.compile(r"(0000-template|\d{8}-[0-9a-f]{4}-[a-z0-9-]+)\.md")
 
 
@@ -22,7 +23,7 @@ def _imports(source: str) -> list[str]:
 
 
 def _layering(root: Path) -> list[str]:
-    """``core`` stands alone, plugins see only ``core``, nothing sees ``codegen``."""
+    """Plugins see only ``core`` (``dbt`` also the native module), never each other."""
     package = root / "src" / PACKAGE
     problems = []
     for file in sorted(package.rglob("*.py")):
@@ -30,7 +31,10 @@ def _layering(root: Path) -> list[str]:
         for name in _imports(file.read_text()):
             top, _, rest = name.partition(".")
             target = rest.partition(".")[0]
-            crosses = top == PACKAGE and target not in ("", "core", area)
+            allowed = {"", "core", area} | (
+                {"_native"} if area == NATIVE_USER else set()
+            )
+            crosses = top == PACKAGE and target not in allowed
             if top == "codegen" or (crosses and area != "__init__.py"):
                 problems.append(f"{file.relative_to(root)} must not import {name}")
     return problems

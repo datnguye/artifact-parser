@@ -25,6 +25,18 @@ def test_get_dbt_schema_version_missing_version() -> None:
         get_dbt_schema_version({"metadata": {}})
 
 
+@pytest.mark.parametrize("metadata", [None, {"dbt_schema_version": None}])
+def test_get_dbt_schema_version_null(metadata: dict | None) -> None:
+    with pytest.raises(UnknownArtifactError, match="is missing"):
+        get_dbt_schema_version({"metadata": metadata})
+
+
+@pytest.mark.parametrize("artifact", ["not json", [], None])
+def test_get_dbt_schema_version_not_a_dict(artifact: object) -> None:
+    with pytest.raises(UnknownArtifactError, match="'metadata' is missing"):
+        get_dbt_schema_version(artifact)
+
+
 def test_get_artifact_type() -> None:
     assert get_artifact_type(MANIFEST_V12_URL) is ArtifactTypes.MANIFEST_V12
 

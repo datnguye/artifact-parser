@@ -16,6 +16,8 @@ from artifact_parser.dbt.generated.parser import parse_catalog
 from artifact_parser.dbt.generated.parser import parse_manifest
 from artifact_parser.dbt.generated.parser import parse_run_results
 from artifact_parser.dbt.generated.parser import parse_sources
+from artifact_parser.dbt.lazy_artifact import LazyArtifact
+from artifact_parser.dbt.lazy_artifact import parse_file
 from artifact_parser.dbt.plugin import DbtArtifactParser
 
 dbt_parser = DbtArtifactParser()
@@ -23,8 +25,10 @@ registry.register(dbt_parser)
 
 __all__ = [
     "DbtArtifactParser",
+    "LazyArtifact",
     "dbt_parser",
     "parse_catalog",
+    "parse_file",
     "parse_manifest",
     "parse_run_results",
     "parse_sources",

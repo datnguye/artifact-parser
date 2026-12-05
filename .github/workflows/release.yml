@@ -14,13 +14,15 @@ on:
 permissions:
   contents: read
 
+env:
+  # Release tags become the version; manual runs get a throwaway dev version.
+  RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
@@ -36,20 +38,90 @@ jobs:
           uv run ruff check .
           uv run pytest --cov=artifact_parser --cov=codegen --cov-fail-under=100
 
-      - name: Build sdist + wheel
-        run: uv build
+  build:
+    needs: test
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-latest, target: x86_64, manylinux: auto }
+          - { runner: ubuntu-latest, target: aarch64, manylinux: auto }
+          - { runner: ubuntu-latest, target: x86_64, manylinux: musllinux_1_2 }
+          - { runner: ubuntu-latest, target: aarch64, manylinux: musllinux_1_2 }
+          - { runner: macos-latest, target: x86_64, manylinux: auto }
+          - { runner: macos-latest, target: aarch64, manylinux: auto }
+          - { runner: windows-latest, target: x64, manylinux: auto }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set the version
+        shell: bash
+        run: |
+          latest="$(git describe --tags --abbrev=0)"
+          next="${latest%.*}.$((${latest##*.} + 1))"
+          version="${RELEASE_TAG:-$next-dev.$GITHUB_RUN_NUMBER}"
+          sed -i.bak "s/^version = .*/version = \"$version\"/" rust/Cargo.toml
+          rm rust/Cargo.toml.bak
+
+      - name: Build wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --out dist
+
+      - name: Build sdist
+        if: matrix.target == 'x86_64' && matrix.manylinux == 'auto' && runner.os == 'Linux'
+        uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --out dist
 
       - name: Check distribution metadata
-        run: uvx twine check dist/*
+        shell: bash
+        run: pipx run twine check dist/*
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: dist
+          name: dist-${{ runner.os }}-${{ matrix.target }}-${{ matrix.manylinux }}
           path: dist/
 
-  publish-testpypi:
+  install:
     needs: build
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-latest }
+          - { runner: ubuntu-latest, container: "python:3.13-alpine" }
+          - { runner: macos-latest }
+          - { runner: windows-latest }
+    container: ${{ matrix.container }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        if: ${{ !matrix.container }}
+        with:
+          python-version: "3.10"
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist/
+
+      - name: Install the wheel and parse a real manifest
+        run: |
+          python -m pip install pydantic
+          python -m pip install --no-index --no-deps --only-binary :all: --pre --find-links dist artifact-parser
+          python -c "from artifact_parser.dbt import parse_file; assert len(parse_file('tests/data/manifest_v12.json').load().nodes) == 50"
+
+  publish-testpypi:
+    needs: install
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'testpypi'
     runs-on: ubuntu-latest
     environment:
@@ -60,7 +132,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: dist
+          pattern: dist-*
+          merge-multiple: true
           path: dist/
 
       - name: Publish to TestPyPI
@@ -69,8 +142,8 @@ jobs:
           repository-url: https://test.pypi.org/legacy/
 
   publish-pypi:
-    needs: build
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.target == 'pypi')
+    needs: install
+    if: github.ref_type == 'tag' && (github.event_name == 'release' || inputs.target == 'pypi')
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -80,7 +153,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: dist
+          pattern: dist-*
+          merge-multiple: true
           path: dist/
 
       - name: Publish to PyPI

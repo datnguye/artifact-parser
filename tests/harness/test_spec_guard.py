@@ -8,8 +8,9 @@ TEST = "tests/artifact_parser/dbt/test_plugin.py"
 PROPOSAL = "docs/agentic/proposals/20261205-ab12-x.md"
 
 
-def test_code_needs_contract_and_tests() -> None:
-    problems = spec_guard.spec_problems([CODE])
+@pytest.mark.parametrize("code", [CODE, "rust/src/lib.rs"])
+def test_code_needs_contract_and_tests(code: str) -> None:
+    problems = spec_guard.spec_problems([code])
     assert len(problems) == 2
     assert "Spec first" in problems[0]
     assert "no test" in problems[1]

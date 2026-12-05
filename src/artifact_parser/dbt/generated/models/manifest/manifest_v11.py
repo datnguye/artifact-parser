@@ -8,6 +8,8 @@ from typing import Any, Literal
 from uuid import UUID
 
 from artifact_parser.core.base import BaseArtifactModel
+from artifact_parser.dbt.known_or_text import KnownOrText
+from artifact_parser.dbt.resource_union import ResourceUnion
 from pydantic import ConfigDict, Field, constr
 
 
@@ -1317,7 +1319,7 @@ class Macros(BaseArtifactModel):
     patch_path: str | None = None
     arguments: list[Argument] | None = None
     created_at: float | None = None
-    supported_languages: list[SupportedLanguage] | None = None
+    supported_languages: list[KnownOrText[SupportedLanguage]] | None = None
 
 
 class Docs17(BaseArtifactModel):
@@ -3652,7 +3654,17 @@ class ManifestV11(BaseArtifactModel):
     )
     nodes: dict[
         str,
-        Nodes | Nodes1 | Nodes2 | Nodes3 | Nodes4 | Nodes5 | Nodes6 | Nodes7 | Nodes8,
+        ResourceUnion[
+            Nodes
+            | Nodes1
+            | Nodes2
+            | Nodes3
+            | Nodes4
+            | Nodes5
+            | Nodes6
+            | Nodes7
+            | Nodes8
+        ],
     ] = Field(
         ..., description="The nodes defined in the dbt project and its dependencies"
     )
@@ -3681,20 +3693,22 @@ class ManifestV11(BaseArtifactModel):
         dict[
             str,
             list[
-                Disabled
-                | Disabled1
-                | Disabled2
-                | Disabled3
-                | Disabled4
-                | Disabled5
-                | Disabled6
-                | Disabled7
-                | Disabled8
-                | Disabled9
-                | Disabled10
-                | Disabled11
-                | Disabled12
-                | Disabled13
+                ResourceUnion[
+                    Disabled
+                    | Disabled1
+                    | Disabled2
+                    | Disabled3
+                    | Disabled4
+                    | Disabled5
+                    | Disabled6
+                    | Disabled7
+                    | Disabled8
+                    | Disabled9
+                    | Disabled10
+                    | Disabled11
+                    | Disabled12
+                    | Disabled13
+                ]
             ],
         ]
         | None

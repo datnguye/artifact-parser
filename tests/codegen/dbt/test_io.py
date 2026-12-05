@@ -106,6 +106,41 @@ def test_relax_extra_policy_noop_without_forbid(tmp_path: Path) -> None:
     assert model.read_text() == original
 
 
+def test_tag_node_unions_wraps_large_unions(tmp_path: Path) -> None:
+    model = tmp_path / "model.py"
+    model.write_text(
+        "from artifact_parser.core.base import BaseArtifactModel\n"
+        "nodes: dict[str, A | B | C\n | D | E]\nname: Small | None\n"
+    )
+    generator.tag_node_unions(model)
+    assert "dict[str, ResourceUnion[A | B | C\n | D | E]]" in model.read_text()
+    assert "import ResourceUnion\n" in model.read_text()
+    assert "name: Small | None" in model.read_text()
+
+
+def test_tag_node_unions_noop_without_unions(tmp_path: Path) -> None:
+    model = tmp_path / "model.py"
+    model.write_text("name: Small | None\n")
+    generator.tag_node_unions(model)
+    assert model.read_text() == "name: Small | None\n"
+
+
+def test_accept_dbt2_fields(tmp_path: Path) -> None:
+    model = tmp_path / "model.py"
+    model.write_text(
+        "from artifact_parser.core.base import BaseArtifactModel\n"
+        "class Contract(X):\n    checksum: str | None = None\n"
+        "class UnitTests(X):\n    given: list[str]\n    checksum: str | None = None\n"
+        "class Macros(X):\n    supported_languages: list[SupportedLanguage] | None\n"
+    )
+    generator.accept_dbt2_fields(model)
+    text = model.read_text()
+    assert text.count("checksum: str | dict | None") == 1
+    assert "class Contract(X):\n    checksum: str | None" in text
+    assert "list[KnownOrText[SupportedLanguage]]" in text
+    assert "import KnownOrText\n" in text
+
+
 def test_ensure_models_packages_creates_inits(tmp_path: Path) -> None:
     models_dir = tmp_path / "models"
     dest = models_dir / "manifest" / "manifest_v12.py"
