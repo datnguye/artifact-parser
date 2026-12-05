@@ -7,6 +7,7 @@ from enum import Enum
 from typing import Any
 
 from artifact_parser.core.base import BaseArtifactModel
+from artifact_parser.dbt.resource_union import ResourceUnion
 from pydantic import AwareDatetime, ConfigDict, Field, constr
 
 
@@ -1625,24 +1626,26 @@ class ManifestV5(BaseArtifactModel):
     metadata: ManifestMetadata = Field(..., description="Metadata about the manifest")
     nodes: dict[
         str,
-        CompiledAnalysisNode
-        | CompiledSingularTestNode
-        | CompiledModelNode
-        | CompiledHookNode
-        | CompiledRPCNode
-        | CompiledSqlNode
-        | CompiledGenericTestNode
-        | CompiledSeedNode
-        | CompiledSnapshotNode
-        | ParsedAnalysisNode
-        | ParsedSingularTestNode
-        | ParsedHookNode
-        | ParsedModelNode
-        | ParsedRPCNode
-        | ParsedSqlNode
-        | ParsedGenericTestNode
-        | ParsedSeedNode
-        | ParsedSnapshotNode,
+        ResourceUnion[
+            CompiledAnalysisNode
+            | CompiledSingularTestNode
+            | CompiledModelNode
+            | CompiledHookNode
+            | CompiledRPCNode
+            | CompiledSqlNode
+            | CompiledGenericTestNode
+            | CompiledSeedNode
+            | CompiledSnapshotNode
+            | ParsedAnalysisNode
+            | ParsedSingularTestNode
+            | ParsedHookNode
+            | ParsedModelNode
+            | ParsedRPCNode
+            | ParsedSqlNode
+            | ParsedGenericTestNode
+            | ParsedSeedNode
+            | ParsedSnapshotNode
+        ],
     ] = Field(
         ..., description="The nodes defined in the dbt project and its dependencies"
     )
@@ -1668,25 +1671,27 @@ class ManifestV5(BaseArtifactModel):
         dict[
             str,
             list[
-                CompiledAnalysisNode
-                | CompiledSingularTestNode
-                | CompiledModelNode
-                | CompiledHookNode
-                | CompiledRPCNode
-                | CompiledSqlNode
-                | CompiledGenericTestNode
-                | CompiledSeedNode
-                | CompiledSnapshotNode
-                | ParsedAnalysisNode
-                | ParsedSingularTestNode
-                | ParsedHookNode
-                | ParsedModelNode
-                | ParsedRPCNode
-                | ParsedSqlNode
-                | ParsedGenericTestNode
-                | ParsedSeedNode
-                | ParsedSnapshotNode
-                | ParsedSourceDefinition
+                ResourceUnion[
+                    CompiledAnalysisNode
+                    | CompiledSingularTestNode
+                    | CompiledModelNode
+                    | CompiledHookNode
+                    | CompiledRPCNode
+                    | CompiledSqlNode
+                    | CompiledGenericTestNode
+                    | CompiledSeedNode
+                    | CompiledSnapshotNode
+                    | ParsedAnalysisNode
+                    | ParsedSingularTestNode
+                    | ParsedHookNode
+                    | ParsedModelNode
+                    | ParsedRPCNode
+                    | ParsedSqlNode
+                    | ParsedGenericTestNode
+                    | ParsedSeedNode
+                    | ParsedSnapshotNode
+                    | ParsedSourceDefinition
+                ]
             ],
         ]
         | None

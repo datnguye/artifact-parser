@@ -17,7 +17,7 @@ from slice_guard import covers
 
 # Regenerated files follow the generator's own spec, so they need no new one.
 BEHAVIOUR = re.compile(
-    r"src/(?!.*/(generated|resources)/)(?!codegen/dbt/versions\.py$)"
+    r"rust/|src/(?!.*/(generated|resources)/)(?!codegen/dbt/versions\.py$)"
 )
 CONTRACT = re.compile(r"docs/agentic/((spec|ontology)\.md$|(decisions|proposals)/)")
 PROPOSALS = ROOT / "docs" / "agentic" / "proposals"
@@ -36,7 +36,7 @@ def spec_problems(files: list[str], accepted: list[str] | None = None) -> list[s
             "Spec first: update it, or say why behaviour did not change."
         )
     if not any(file.startswith("tests/") for file in files):
-        problems.append("src/ changed but no test did.")
+        problems.append("Code changed but no test did.")
     return problems
 
 

@@ -32,10 +32,9 @@ from artifact_parser.core import registry
 
 try:
     importlib.import_module("artifact_parser.dbt")  # registers the dbt plugin
-except ImportError:  # pragma: no cover - only when dbt/generated/ is dropped
+except ModuleNotFoundError as exc:  # pragma: no cover - dbt/generated/ is dropped
     warnings.warn(
-        "artifact_parser.dbt is unavailable (generated code missing). "
-        "Run `codegen dbt` to rebuild it.",
+        f"artifact_parser.dbt is unavailable ({exc}). Run `uv sync` or `codegen dbt`.",
         stacklevel=2,
     )
 

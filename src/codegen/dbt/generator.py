@@ -4,6 +4,7 @@ Pure logic, no argument parsing — :mod:`codegen.cli` drives it.
 """
 
 import importlib
+import re
 import subprocess
 import urllib.error
 import urllib.request
@@ -35,6 +36,19 @@ OUTPUT_MODEL_TYPE = "pydantic_v2.BaseModel"
 # so we match its raw output here — this runs before the format step.
 _FORBID_EXTRA = "extra='forbid'"
 _IGNORE_EXTRA = "extra='ignore'"
+
+# Manifest node unions have 9+ members; smaller unions are left alone.
+_NODE_UNION = re.compile(r"[A-Z]\w*(?:\s*\|\s*[A-Z]\w*){4,}")
+_BASE_IMPORT = "from artifact_parser.core.base import BaseArtifactModel\n"
+_UNION_IMPORT = "from artifact_parser.dbt.resource_union import ResourceUnion\n"
+
+# dbt 2.0 says manifest v12 but adds macro languages and writes a unit test's
+# checksum as an object. Only unit tests have a ``given`` field.
+_LANGUAGES = re.compile(r"list\[(SupportedLanguage\w*)\]")
+_LANGUAGES_IMPORT = "from artifact_parser.dbt.known_or_text import KnownOrText\n"
+_UNIT_TEST_CHECKSUM = re.compile(
+    r"(^    given: (?:(?!^class ).)*?^    checksum: str)(?= \| None)", re.M | re.S
+)
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 _jinja_env = Environment(
@@ -201,6 +215,8 @@ def generate_model(spec: ArtifactSpec, version: str) -> None:
         check=True,
     )
     relax_extra_policy(dest)
+    tag_node_unions(dest)
+    accept_dbt2_fields(dest)
 
 
 def relax_extra_policy(dest: Path) -> None:
@@ -212,6 +228,28 @@ def relax_extra_policy(dest: Path) -> None:
     source = dest.read_text()
     if _FORBID_EXTRA in source:
         dest.write_text(source.replace(_FORBID_EXTRA, _IGNORE_EXTRA))
+
+
+def tag_node_unions(dest: Path) -> None:
+    """Wrap node unions in ``ResourceUnion`` so pydantic matches them by type.
+
+    A no-op if the model has no node unions.
+    """
+    source, count = _NODE_UNION.subn(r"ResourceUnion[\g<0>]", dest.read_text())
+    if count:
+        dest.write_text(source.replace(_BASE_IMPORT, _BASE_IMPORT + _UNION_IMPORT))
+
+
+def accept_dbt2_fields(dest: Path) -> None:
+    """Let a manifest model accept the 2 fields dbt 2.0 writes differently.
+
+    A no-op if the model has neither.
+    """
+    source = _UNIT_TEST_CHECKSUM.sub(r"\1 | dict", dest.read_text())
+    source, count = _LANGUAGES.subn(r"list[KnownOrText[\1]]", source)
+    if count:
+        source = source.replace(_BASE_IMPORT, _BASE_IMPORT + _LANGUAGES_IMPORT)
+    dest.write_text(source)
 
 
 def version_map_entries(specs: tuple[ArtifactSpec, ...]) -> list[dict[str, str]]:

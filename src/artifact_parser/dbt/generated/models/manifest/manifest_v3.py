@@ -7,6 +7,7 @@ from enum import Enum
 from typing import Any
 
 from artifact_parser.core.base import BaseArtifactModel
+from artifact_parser.dbt.resource_union import ResourceUnion
 from pydantic import AwareDatetime, ConfigDict, Field, constr
 
 
@@ -1439,22 +1440,24 @@ class ManifestV3(BaseArtifactModel):
     metadata: ManifestMetadata = Field(..., description="Metadata about the manifest")
     nodes: dict[
         str,
-        CompiledAnalysisNode
-        | CompiledDataTestNode
-        | CompiledModelNode
-        | CompiledHookNode
-        | CompiledRPCNode
-        | CompiledSchemaTestNode
-        | CompiledSeedNode
-        | CompiledSnapshotNode
-        | ParsedAnalysisNode
-        | ParsedDataTestNode
-        | ParsedHookNode
-        | ParsedModelNode
-        | ParsedRPCNode
-        | ParsedSchemaTestNode
-        | ParsedSeedNode
-        | ParsedSnapshotNode,
+        ResourceUnion[
+            CompiledAnalysisNode
+            | CompiledDataTestNode
+            | CompiledModelNode
+            | CompiledHookNode
+            | CompiledRPCNode
+            | CompiledSchemaTestNode
+            | CompiledSeedNode
+            | CompiledSnapshotNode
+            | ParsedAnalysisNode
+            | ParsedDataTestNode
+            | ParsedHookNode
+            | ParsedModelNode
+            | ParsedRPCNode
+            | ParsedSchemaTestNode
+            | ParsedSeedNode
+            | ParsedSnapshotNode
+        ],
     ] = Field(
         ..., description="The nodes defined in the dbt project and its dependencies"
     )
@@ -1475,23 +1478,25 @@ class ManifestV3(BaseArtifactModel):
     )
     disabled: (
         list[
-            CompiledAnalysisNode
-            | CompiledDataTestNode
-            | CompiledModelNode
-            | CompiledHookNode
-            | CompiledRPCNode
-            | CompiledSchemaTestNode
-            | CompiledSeedNode
-            | CompiledSnapshotNode
-            | ParsedAnalysisNode
-            | ParsedDataTestNode
-            | ParsedHookNode
-            | ParsedModelNode
-            | ParsedRPCNode
-            | ParsedSchemaTestNode
-            | ParsedSeedNode
-            | ParsedSnapshotNode
-            | ParsedSourceDefinition
+            ResourceUnion[
+                CompiledAnalysisNode
+                | CompiledDataTestNode
+                | CompiledModelNode
+                | CompiledHookNode
+                | CompiledRPCNode
+                | CompiledSchemaTestNode
+                | CompiledSeedNode
+                | CompiledSnapshotNode
+                | ParsedAnalysisNode
+                | ParsedDataTestNode
+                | ParsedHookNode
+                | ParsedModelNode
+                | ParsedRPCNode
+                | ParsedSchemaTestNode
+                | ParsedSeedNode
+                | ParsedSnapshotNode
+                | ParsedSourceDefinition
+            ]
         ]
         | None
     ) = Field(None, description="A list of the disabled nodes in the target")

@@ -52,7 +52,7 @@ A behaviour change starts as a proposal, not a pull request full of surprises:
 3. **Write the tests** and watch them fail. Then write the code (`/build <proposal>`).
 4. **Run `task verify`** and open the pull request.
 
-`task spec-guard` and CI fail when `src/` changes without its contract and tests.
+`task spec-guard` and CI fail when `src/` or `rust/` changes without its contract and tests.
 Regenerated files are exempt. For a fix the spec already describes, label the pull
 request `no-spec-change` and say why.
 
@@ -60,6 +60,7 @@ request `no-spec-change` and say why.
 
 - **Python 3.10–3.13** (the lib targets `>=3.10`; CI runs the full matrix).
 - **[uv](https://docs.astral.sh/uv/)** — the package/environment manager.
+- **[Rust](https://rustup.rs/)** — `uv sync` compiles the small native module in `rust/`.
 - **[Task](https://taskfile.dev/)** (`task`) — the command runner. Every workflow
   below has a `task` shortcut; the raw commands are shown too if you'd rather not
   install it.
@@ -75,7 +76,7 @@ task install        # uv sync --group dev  → installs artifact-parser[codegen,
 task git-hooks      # installs ruff pre-commit + commit-msg hooks
 ```
 
-The `dev` dependency group pulls in everything you need: the `codegen` extra
+Besides Rust, the `dev` dependency group pulls in everything you need: the `codegen` extra
 (`typer`, `jinja2`, `datamodel-code-generator`), the `dbt` extra, plus `pytest`,
 `pytest-cov`, `ruff`, and `pre-commit`. There is no separate "maintainer install"
 to remember — `task install` is the one true setup.
@@ -102,6 +103,9 @@ Everything else is hand-written and yours to edit:
 | `src/artifact_parser/core/**`                  | source-agnostic framework (base, parser, registry, exceptions) |
 | `src/artifact_parser/dbt/plugin.py`            | the `DbtArtifactParser` plugin                  |
 | `src/artifact_parser/dbt/utils.py`             | schema-version sniffing                         |
+| `src/artifact_parser/dbt/lazy_*.py`            | `parse_file`, the low-memory reader             |
+| `src/artifact_parser/dbt/resource_union.py`    | node unions matched on `resource_type`          |
+| `rust/**`                                      | the JSON index behind `parse_file`              |
 | `src/artifact_parser/dbt/__init__.py`          | plugin registration                             |
 | `src/artifact_parser/dbt/resources/**/*.json`  | committed dbt schemas — the codegen **input**   |
 | `src/codegen/**`                               | the developer codegen CLI (typer)               |
@@ -388,10 +392,12 @@ git status           # nothing unexpected under generated/?  good.
 ## Releasing
 
 Releases are maintainer-driven and you don't need to touch versions —
-`hatch-vcs` derives the version from the git tag. `.github/workflows/release.yml`:
+the release workflow takes the version from the git tag (`rust/Cargo.toml` stays at
+`0.0.0`). Tags look like `2.0.0`, or `2.0.0-rc.1` for a pre-release. `.github/workflows/release.yml`:
 
-- **`build`** — lints, tests at 100% coverage, builds the sdist + wheel, and runs
-  `twine check`.
+- **`test`** — lints and tests at 100% coverage.
+- **`build`** — builds the sdist and a wheel per platform, and runs `twine check`.
+- **`install`** — installs the wheels on each system and parses a real manifest.
 - **Publish to PyPI** via Trusted Publishing when a GitHub Release is published.
 - **Publish to TestPyPI** via manual workflow dispatch, for dry runs.
 

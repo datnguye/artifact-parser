@@ -7,6 +7,8 @@ from enum import Enum
 from typing import Any
 
 from artifact_parser.core.base import BaseArtifactModel
+from artifact_parser.dbt.known_or_text import KnownOrText
+from artifact_parser.dbt.resource_union import ResourceUnion
 from pydantic import AwareDatetime, ConfigDict, Field, constr
 
 
@@ -1589,7 +1591,7 @@ class ParsedMacro(BaseArtifactModel):
     patch_path: str | None = None
     arguments: list[MacroArgument] | None = Field([], validate_default=True)
     created_at: float | None = 1664991685.8266501
-    supported_languages: list[SupportedLanguage] | None = None
+    supported_languages: list[KnownOrText[SupportedLanguage]] | None = None
 
 
 class ParsedExposure(BaseArtifactModel):
@@ -1769,24 +1771,26 @@ class ManifestV7(BaseArtifactModel):
     metadata: ManifestMetadata = Field(..., description="Metadata about the manifest")
     nodes: dict[
         str,
-        CompiledAnalysisNode
-        | CompiledSingularTestNode
-        | CompiledModelNode
-        | CompiledHookNode
-        | CompiledRPCNode
-        | CompiledSqlNode
-        | CompiledGenericTestNode
-        | CompiledSeedNode
-        | CompiledSnapshotNode
-        | ParsedAnalysisNode
-        | ParsedSingularTestNode
-        | ParsedHookNode
-        | ParsedModelNode
-        | ParsedRPCNode
-        | ParsedSqlNode
-        | ParsedGenericTestNode
-        | ParsedSeedNode
-        | ParsedSnapshotNode,
+        ResourceUnion[
+            CompiledAnalysisNode
+            | CompiledSingularTestNode
+            | CompiledModelNode
+            | CompiledHookNode
+            | CompiledRPCNode
+            | CompiledSqlNode
+            | CompiledGenericTestNode
+            | CompiledSeedNode
+            | CompiledSnapshotNode
+            | ParsedAnalysisNode
+            | ParsedSingularTestNode
+            | ParsedHookNode
+            | ParsedModelNode
+            | ParsedRPCNode
+            | ParsedSqlNode
+            | ParsedGenericTestNode
+            | ParsedSeedNode
+            | ParsedSnapshotNode
+        ],
     ] = Field(
         ..., description="The nodes defined in the dbt project and its dependencies"
     )
@@ -1812,25 +1816,27 @@ class ManifestV7(BaseArtifactModel):
         dict[
             str,
             list[
-                CompiledAnalysisNode
-                | CompiledSingularTestNode
-                | CompiledModelNode
-                | CompiledHookNode
-                | CompiledRPCNode
-                | CompiledSqlNode
-                | CompiledGenericTestNode
-                | CompiledSeedNode
-                | CompiledSnapshotNode
-                | ParsedAnalysisNode
-                | ParsedSingularTestNode
-                | ParsedHookNode
-                | ParsedModelNode
-                | ParsedRPCNode
-                | ParsedSqlNode
-                | ParsedGenericTestNode
-                | ParsedSeedNode
-                | ParsedSnapshotNode
-                | ParsedSourceDefinition
+                ResourceUnion[
+                    CompiledAnalysisNode
+                    | CompiledSingularTestNode
+                    | CompiledModelNode
+                    | CompiledHookNode
+                    | CompiledRPCNode
+                    | CompiledSqlNode
+                    | CompiledGenericTestNode
+                    | CompiledSeedNode
+                    | CompiledSnapshotNode
+                    | ParsedAnalysisNode
+                    | ParsedSingularTestNode
+                    | ParsedHookNode
+                    | ParsedModelNode
+                    | ParsedRPCNode
+                    | ParsedSqlNode
+                    | ParsedGenericTestNode
+                    | ParsedSeedNode
+                    | ParsedSnapshotNode
+                    | ParsedSourceDefinition
+                ]
             ],
         ]
         | None

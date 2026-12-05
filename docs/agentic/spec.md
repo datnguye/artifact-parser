@@ -2,7 +2,7 @@
 
 A Python library that turns the artifacts data tools write into typed, validated pydantic models. You hand it a blob, it tells you what the blob is. It describes what the package does; how and why live in `CLAUDE.md` and `decisions/`.
 
-- Package `artifact-parser`, Python 3.10 and newer; needs `pydantic` 2
+- Package `artifact-parser`, Python 3.10 and newer; needs `pydantic` 2.2 or newer
 - Words: [ontology](ontology.md). Reasons: [decisions](decisions/README.md)
 
 ## Architecture
@@ -10,8 +10,9 @@ A Python library that turns the artifacts data tools write into typed, validated
 | Part | Does | May import |
 |---|---|---|
 | `artifact_parser.core` | The framework: base model, plugin contract, registry, exceptions | nothing else from the package |
-| `artifact_parser.dbt` | Plugin for dbt's JSON artifacts | `core` |
+| `artifact_parser.dbt` | Plugin for dbt's JSON artifacts | `core`, `_native` |
 | `artifact_parser.dbt_info_schema` | Plugin for dbt 2.0's parquet information schema | `core` |
+| `artifact_parser._native` | Finds where values sit in a JSON file, in Rust | nothing |
 | `codegen` | Maintainer CLI that writes the generated models | anything |
 
 `task check` enforces the last column.
@@ -22,7 +23,8 @@ A Python library that turns the artifacts data tools write into typed, validated
 - If no plugin recognises it, `UnknownArtifactError` names the plugins tried.
 - A plugin implements `name`, `can_parse(artifact)` and `parse(artifact)`. Registering a name twice raises `ParserRegistrationError`; looking up or removing an unknown name raises `UnknownArtifactError`.
 - `import artifact_parser` works while a plugin's generated code is missing: it warns, and that plugin is not registered.
-- Every exception the package raises itself is an `ArtifactParserError`. Data that doesn't fit its model raises pydantic's `ValidationError`.
+- Importing the package loads no dbt JSON models and no `pyarrow`. They load on first use.
+- Every exception the package raises itself is an `ArtifactParserError`, except the Python errors listed for `parse_file`. Data that doesn't fit its model raises pydantic's `ValidationError`.
 
 ## dbt JSON artifacts
 
@@ -36,8 +38,13 @@ A Python library that turns the artifacts data tools write into typed, validated
 - The version comes from `metadata.dbt_schema_version`, a text value. Without it, or with an unknown one, parsing raises `UnknownArtifactError`.
 - `parse_catalog`, `parse_manifest`, `parse_run_results` and `parse_sources` accept any version of their own artifact and reject the others.
 - `parse_<artifact>_v<N>` accepts exactly that version.
-- The first 4 functions come from `artifact_parser.dbt`, the version-pinned ones from `artifact_parser.dbt.generated.parser`.
+- The first 4 functions come from `artifact_parser.dbt`, the version-pinned ones from `artifact_parser.dbt.generated.parser`. Model classes come from `artifact_parser.dbt.generated.models`.
 - Fields the schema doesn't know are never an error. They are dropped, except where dbt's schema allows extra keys, such as a node's `config`, where they are kept ([decision 0003](decisions/0003-ignore-unknown-fields.md)).
+- `parse_file(path)`, from `artifact_parser.dbt`, opens an artifact file as a lazy artifact with the same fields as its model. Values are parsed when read and not cached.
+  - A field that maps keys to values, such as `nodes`, is a read-only mapping that parses 1 value per lookup. Other fields, such as `metadata`, are the same as in the model.
+  - `load()` returns the regular model.
+  - Reading an unknown field, or a required field the file lacks, raises `AttributeError`. A file that isn't a JSON object raises `ValueError`. Unknown schema versions raise `UnknownArtifactError`.
+- Manifests written by dbt 2.0 parse as v12. A macro language the schema doesn't know is kept as text. A unit test's `checksum` is text or an object, as written.
 
 ## dbt information schema
 
@@ -61,3 +68,5 @@ A Python library that turns the artifacts data tools write into typed, validated
 | `dbt` | nothing extra today; names the plugin |
 | `info-schema` | `pyarrow` |
 | `codegen` | the codegen CLI's dependencies |
+
+Prebuilt wheels cover Linux (glibc and musl) and macOS on Intel and ARM, and 64-bit Intel Windows. Installing anywhere else needs a Rust toolchain.

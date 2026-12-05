@@ -56,7 +56,8 @@ def run_results_v6() -> dict:
     return _artifact(RUN_RESULTS_V6_URL, results=[], elapsed_time=0.0, args={})
 
 
-INFO_SCHEMA_DATA = Path(__file__).parent / "data"
+DATA_DIR = Path(__file__).parent / "data"
+INFO_SCHEMA_DATA = DATA_DIR
 INFO_SCHEMA_SAMPLES = ("info_schema_v1_fusion", "info_schema_v1_oss")
 
 

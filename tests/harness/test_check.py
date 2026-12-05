@@ -33,6 +33,7 @@ def test_this_repo_is_clean() -> None:
         ("core/x.py", "from artifact_parser.dbt import plugin"),
         ("core/x.py", "from artifact_parser import dbt"),
         ("dbt/x.py", "import artifact_parser.dbt_info_schema.loader"),
+        ("core/x.py", "from artifact_parser._native import index_object"),
         ("dbt/x.py", "from codegen.dbt import paths"),
         ("__init__.py", "import codegen"),
     ],
@@ -44,6 +45,7 @@ def test_layering(repo: Path, path: str, source: str) -> None:
 
 def test_allowed_imports(repo: Path) -> None:
     _write(repo, "src/artifact_parser/dbt/x.py", "import artifact_parser.core.base")
+    _write(repo, "src/artifact_parser/dbt/y.py", "import artifact_parser._native")
     _write(repo, "src/artifact_parser/__init__.py", "import artifact_parser.dbt")
     assert check.problems(repo) == []
 

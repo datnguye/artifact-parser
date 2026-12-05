@@ -41,6 +41,8 @@ artifact-parser/
 │   │   ├── dbt/                  #   plugin: dbt-core JSON artifacts
 │   │   │   ├── plugin.py         #     DbtArtifactParser (hand-written)
 │   │   │   ├── utils.py          #     schema-version sniffing (hand-written)
+│   │   │   ├── lazy_artifact.py  #     parse_file: low-memory access (hand-written)
+│   │   │   ├── resource_union.py #     node unions matched on resource_type
 │   │   │   ├── resources/        #     committed dbt-core JSON schemas (codegen input)
 │   │   │   └── generated/       #     DROPPABLE — rebuilt by `codegen dbt`
 │   │   │       ├── parser.py     #       parse_<artifact>[_vN] API
@@ -62,7 +64,8 @@ artifact-parser/
 │       └── dbt_info_schema/      #   mirrors artifact_parser.dbt_info_schema
 │           └── generator.py      #     parquet -> snapshot + datamodel-codegen
 ├── tests/                        # pytest, mirrors src/ directory-for-directory
-├── pyproject.toml                # uv + hatchling, ruff, 100% coverage gate
+├── rust/                         # `artifact_parser._native`: JSON index for parse_file
+├── pyproject.toml                # uv + maturin, ruff, 100% coverage gate
 ├── Taskfile.yml                  # task runner
 ├── docs/agentic/                 # the contract: spec, ontology, decisions, proposals
 └── .claude/                      # agents, commands, skills, hooks
@@ -119,6 +122,11 @@ real dbt 1.11 `manifest.json` carries macro `config` fields the v12 schema omits
 it runs *before* `task format` normalises them). Don't undo this; the round-trip
 tests in `tests/artifact_parser/dbt/test_roundtrip.py` (real artifacts in
 `tests/data/`) guard it.
+
+**Invariant — importing the package stays light.** Generated models and `pyarrow`
+are imported on first use (`version_map.py`, `dbt_info_schema/__init__.py`);
+`tests/artifact_parser/test_import_cost.py` guards it. Node unions are wrapped in
+`ResourceUnion` by `generator.tag_node_unions`.
 
 ## Workflows
 
@@ -186,9 +194,9 @@ A fix the spec already describes starts at step 3.
   in `tests/harness/`.
 - CI (`.github/workflows/`): `ci.yml` (lint + 100%-coverage tests on Python
   3.10–3.13 on Linux, plus a codegen-in-sync gate that fails if the committed
-  `generated/` drifts from a fresh regen); `release.yml` (build + 100%-coverage
-  gate, then PyPI Trusted Publishing on a published GitHub Release, or TestPyPI
-  via manual dispatch); `schema-watch.yml` (weekly: `dbt` job probes
+  `generated/` drifts from a fresh regen); `release.yml` (100%-coverage
+  gate + one abi3 wheel per platform, then PyPI Trusted Publishing on a published
+  GitHub Release, or TestPyPI via manual dispatch); `schema-watch.yml` (weekly: `dbt` job probes
   schemas.getdbt.com; `info-schema` job builds `tests/data/info_schema_project/`
   with the latest dbt OSS + Fusion, re-snapshots, and opens a PR on drift —
   failing loudly on an unknown `schema_version`).

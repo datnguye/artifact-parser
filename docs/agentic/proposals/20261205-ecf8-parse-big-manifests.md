@@ -1,6 +1,6 @@
 # 20261205-ecf8. Parse big manifests without the memory bill
 
-- Status: Draft
+- Status: Accepted
 - Author: Dat Nguyen, with Claude Code
 - Spec sections touched: Architecture, Parsing anything, dbt JSON artifacts, Packaging
 
@@ -119,7 +119,7 @@ Filled by `/breakdown` after acceptance.
 
 ## Decisions
 
-- **Version (2026-12-05):** ships as 2.0.0. Model classes can no longer be imported from `generated.parser` or `generated.version_map`, only from `generated.models`. None of the 3 downstream packages does that. The JSON schema and error text for nodes change too.
+- **Version (2026-12-05):** ships as 2.0.0. Model classes can no longer be imported from `generated.parser` or `generated.version_map`, only from `generated.models`. None of the 3 downstream packages does that. The JSON schema and error text for nodes change too. The aliases such as `ManifestTypes` exist for type checkers only, so `typing.get_type_hints` on a `parse_*` function fails. pydantic 2.2 is the new minimum.
 
 ## Open questions
 

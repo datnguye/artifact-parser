@@ -1,0 +1,18 @@
+[package]
+name = "artifact-parser-native"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+jiter = "0.19.0"
+pyo3 = { version = "0.30.1", features = ["abi3-py310"] }
+
+[profile.release]
+lto = true
+# Cargo's default stripping can misalign the binary, which macOS refuses to load.
+strip = "none"

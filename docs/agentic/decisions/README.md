@@ -8,3 +8,4 @@ Why the package is built this way. A change that contradicts an accepted decisio
 | [0002](0002-generated-code.md) | Models are generated, committed and never edited by hand | Accepted |
 | [0003](0003-ignore-unknown-fields.md) | Models accept fields they don't know | Accepted |
 | [0004](0004-quality-gates.md) | Spec first, test first, 100% coverage | Accepted |
+| [0005](0005-native-index.md) | Find values in Rust, validate in pydantic | Accepted |

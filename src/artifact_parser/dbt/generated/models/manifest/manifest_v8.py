@@ -7,6 +7,8 @@ from enum import Enum
 from typing import Any
 
 from artifact_parser.core.base import BaseArtifactModel
+from artifact_parser.dbt.known_or_text import KnownOrText
+from artifact_parser.dbt.resource_union import ResourceUnion
 from pydantic import AwareDatetime, ConfigDict, Field, constr
 
 
@@ -976,7 +978,7 @@ class Macro(BaseArtifactModel):
     patch_path: str | None = None
     arguments: list[MacroArgument] | None = Field([], validate_default=True)
     created_at: float | None = 1675937087.368656
-    supported_languages: list[SupportedLanguage] | None = None
+    supported_languages: list[KnownOrText[SupportedLanguage]] | None = None
 
 
 class Exposure(BaseArtifactModel):
@@ -1153,15 +1155,17 @@ class ManifestV8(BaseArtifactModel):
     metadata: ManifestMetadata = Field(..., description="Metadata about the manifest")
     nodes: dict[
         str,
-        AnalysisNode
-        | SingularTestNode
-        | HookNode
-        | ModelNode
-        | RPCNode
-        | SqlNode
-        | GenericTestNode
-        | SnapshotNode
-        | SeedNode,
+        ResourceUnion[
+            AnalysisNode
+            | SingularTestNode
+            | HookNode
+            | ModelNode
+            | RPCNode
+            | SqlNode
+            | GenericTestNode
+            | SnapshotNode
+            | SeedNode
+        ],
     ] = Field(
         ..., description="The nodes defined in the dbt project and its dependencies"
     )
@@ -1187,16 +1191,18 @@ class ManifestV8(BaseArtifactModel):
         dict[
             str,
             list[
-                AnalysisNode
-                | SingularTestNode
-                | HookNode
-                | ModelNode
-                | RPCNode
-                | SqlNode
-                | GenericTestNode
-                | SnapshotNode
-                | SeedNode
-                | SourceDefinition
+                ResourceUnion[
+                    AnalysisNode
+                    | SingularTestNode
+                    | HookNode
+                    | ModelNode
+                    | RPCNode
+                    | SqlNode
+                    | GenericTestNode
+                    | SnapshotNode
+                    | SeedNode
+                    | SourceDefinition
+                ]
             ],
         ]
         | None

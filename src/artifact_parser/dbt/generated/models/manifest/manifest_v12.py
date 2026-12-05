@@ -8,6 +8,8 @@ from typing import Any, Literal
 from uuid import UUID
 
 from artifact_parser.core.base import BaseArtifactModel
+from artifact_parser.dbt.known_or_text import KnownOrText
+from artifact_parser.dbt.resource_union import ResourceUnion
 from pydantic import ConfigDict, Field, constr
 
 
@@ -1812,7 +1814,7 @@ class Macros(BaseArtifactModel):
     patch_path: str | None = None
     arguments: list[Argument1] | None = None
     created_at: float | None = None
-    supported_languages: list[SupportedLanguage] | None = None
+    supported_languages: list[KnownOrText[SupportedLanguage]] | None = None
 
 
 class Docs20(BaseArtifactModel):
@@ -4507,7 +4509,7 @@ class Disabled14(BaseArtifactModel):
     overrides: Overrides | None = None
     depends_on: DependsOn13 | None = Field(None, title="DependsOn")
     config: Config57 | None = Field(None, title="UnitTestConfig")
-    checksum: str | None = None
+    checksum: str | dict | None = None
     schema_: str | None = Field(None, alias="schema")
     created_at: float | None = None
     versions: Versions | None = None
@@ -4779,7 +4781,7 @@ class UnitTests(BaseArtifactModel):
     overrides: Overrides | None = None
     depends_on: DependsOn13 | None = Field(None, title="DependsOn")
     config: Config64 | None = Field(None, title="UnitTestConfig")
-    checksum: str | None = None
+    checksum: str | dict | None = None
     schema_: str | None = Field(None, alias="schema")
     created_at: float | None = None
     versions: Versions | None = None
@@ -4952,7 +4954,17 @@ class ManifestV12(BaseArtifactModel):
     )
     nodes: dict[
         str,
-        Nodes | Nodes1 | Nodes2 | Nodes3 | Nodes4 | Nodes5 | Nodes6 | Nodes7 | Nodes8,
+        ResourceUnion[
+            Nodes
+            | Nodes1
+            | Nodes2
+            | Nodes3
+            | Nodes4
+            | Nodes5
+            | Nodes6
+            | Nodes7
+            | Nodes8
+        ],
     ] = Field(
         ..., description="The nodes defined in the dbt project and its dependencies"
     )
@@ -4981,21 +4993,23 @@ class ManifestV12(BaseArtifactModel):
         dict[
             str,
             list[
-                Disabled
-                | Disabled1
-                | Disabled2
-                | Disabled3
-                | Disabled4
-                | Disabled5
-                | Disabled6
-                | Disabled7
-                | Disabled8
-                | Disabled9
-                | Disabled10
-                | Disabled11
-                | Disabled12
-                | Disabled13
-                | Disabled14
+                ResourceUnion[
+                    Disabled
+                    | Disabled1
+                    | Disabled2
+                    | Disabled3
+                    | Disabled4
+                    | Disabled5
+                    | Disabled6
+                    | Disabled7
+                    | Disabled8
+                    | Disabled9
+                    | Disabled10
+                    | Disabled11
+                    | Disabled12
+                    | Disabled13
+                    | Disabled14
+                ]
             ],
         ]
         | None
