@@ -60,13 +60,21 @@ def run_results_v6() -> dict:
 DATA_DIR = Path(__file__).parent / "data"
 
 
+TUVA_ENGINES = ("dbt_1", "dbt_2")
+TUVA_FILES = ("manifest", "catalog", "run_results", "sources")
+
+
 @pytest.fixture(scope="session")
-def tuva_manifest(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """A large open-source project's manifest, written by dbt 2.0."""
-    path = tmp_path_factory.mktemp("tuva") / "manifest.json"
-    packed = DATA_DIR / "tuva_dbt_2_0" / "manifest.json.xz"
-    path.write_bytes(lzma.decompress(packed.read_bytes()))
-    return path
+def tuva_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A large open-source project's artifacts, as dbt 1 and dbt 2 wrote them."""
+    root = tmp_path_factory.mktemp("tuva")
+    for engine in TUVA_ENGINES:
+        (root / engine).mkdir()
+        for name in TUVA_FILES:
+            packed = DATA_DIR / "tuva" / engine / f"{name}.json.xz"
+            unpacked = lzma.decompress(packed.read_bytes())
+            (root / engine / f"{name}.json").write_bytes(unpacked)
+    return root
 
 
 INFO_SCHEMA_DATA = DATA_DIR
