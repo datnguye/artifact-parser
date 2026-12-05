@@ -21,3 +21,5 @@ for unique_id, node in manifest.nodes.items():
 - A node is parsed again each time you look it up. Keep a reference if you need it twice.
 - `manifest.load()` returns the regular `ManifestV12`, with everything in memory.
 - It works for catalog, run results and sources files too.
+
+More numbers, with real projects: [Performance](performance.md).
