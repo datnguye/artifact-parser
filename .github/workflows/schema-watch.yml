@@ -10,6 +10,11 @@ name: Schema watch
 # OSS (the snapshot source) and dbt Fusion (cross-check), re-snapshots, and opens
 # a PR on drift. `codegen dbt-info-schema --snapshot-from` refuses an empty run or
 # a new `schema_version`, so a broken build or a v2 layout fails the job loudly.
+#
+# Published schemas don't prove that real files parse: dbt 1.12 and 2.0 still say
+# manifest v12 but write values v12 doesn't allow. The `json-artifacts` job builds
+# the same project with the latest dbt 1, dbt 2 OSS and dbt Fusion, and fails if
+# any JSON file they write doesn't parse, or if `parse_file` disagrees with `parse`.
 
 on:
   schedule:
@@ -159,3 +164,66 @@ jobs:
             string; consider refreshing the `tests/data/info_schema_v1_*` samples.
           add-paths: |
             src/artifact_parser/dbt_info_schema/
+
+  json-artifacts:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [dbt-1, dbt-2, fusion]
+    env:
+      PROJECT: tests/data/info_schema_project
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+
+      - name: Sync dependencies
+        run: uv sync --group dev
+
+      - name: Install dbt
+        run: |
+          case "${{ matrix.engine }}" in
+            dbt-1) spec="dbt-core<2" ;;
+            dbt-2) spec="dbt-core>=2.0.0rc1" ;;
+          esac
+          if [ "${{ matrix.engine }}" = fusion ]; then
+            curl -fsSL https://public.cdn.getdbt.com/fs/install/install.sh \
+              | sh -s -- --prefix "$RUNNER_TEMP/dbt"
+          else
+            uv venv "$RUNNER_TEMP/dbt"
+            uv pip install --python "$RUNNER_TEMP/dbt/bin/python" --prerelease=allow "$spec" dbt-duckdb
+          fi
+          "$RUNNER_TEMP/dbt/bin/dbt" --version
+
+      - name: Build the sample project
+        run: |
+          cp -R "$PROJECT" "$RUNNER_TEMP/project"
+          cd "$RUNNER_TEMP/project"
+          dbt="$RUNNER_TEMP/dbt/bin/dbt"
+          if [ "${{ matrix.engine }}" = dbt-1 ]; then
+            "$dbt" build --profiles-dir .
+            "$dbt" docs generate --profiles-dir .
+          else
+            "$dbt" build --profiles-dir . --write-catalog
+          fi
+          "$dbt" source freshness --profiles-dir . || true
+
+      - name: Parse every JSON file dbt wrote
+        run: |
+          uv run python - "$RUNNER_TEMP/project/target" <<'EOF'
+          import json, sys
+          from pathlib import Path
+          from artifact_parser import parse
+          from artifact_parser.dbt import parse_file
+          files = [p for p in sorted(Path(sys.argv[1]).glob("*.json")) if "metadata" in json.loads(p.read_text())]
+          missing = {"manifest", "run_results"} - {p.stem for p in files}
+          assert not missing, f"dbt wrote no {missing}"
+          for path in files:
+              model = parse(json.loads(path.read_text()))
+              assert parse_file(path).load() == model, f"{path.name}: parse_file disagrees with parse"
+              print(f"{path.name}: {type(model).__name__}")
+          EOF
