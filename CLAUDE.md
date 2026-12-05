@@ -68,6 +68,7 @@ artifact-parser/
 ├── pyproject.toml                # uv + maturin, ruff, 100% coverage gate
 ├── Taskfile.yml                  # task runner
 ├── docs/agentic/                 # the contract: spec, ontology, decisions, proposals
+├── docs/site/                    # the user guide; the README stays short and links here
 └── .claude/                      # agents, commands, skills, hooks
 ```
 
